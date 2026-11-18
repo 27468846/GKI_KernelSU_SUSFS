@@ -676,6 +676,17 @@ jobs:
 
           patch -p1 < "$SUSFS_PATCH" || true
 
+          # 对抗春秋 raw 写 /sys/fs/selinux/access 的 avdSeqNo 探测：
+          # susfs_sel_write_access 用策略算出 avd 后直接回填真实 avd.seqno（= policy->latest_granting），
+          # 未做伪装；这里在返回前把 seqno 固定为 1，与 SukiSU main 分支 my_write_access 口径一致。
+          SELINUXFS="security/selinux/selinuxfs.c"
+          if [[ -f "$SELINUXFS" ]] \
+            && grep -qF 'susfs_security_compute_av_user(state, ssid, tsid, tclass, &avd);' "$SELINUXFS" \
+            && ! grep -qF 'avd.seqno = 1;' "$SELINUXFS"; then
+            echo "固定 access 伪装返回的 avd.seqno=1"
+            perl -0pi -e 's/(\tsusfs_security_compute_av_user\(state, ssid, tsid, tclass, &avd\);)/$1\n\tavd.seqno = 1;/' "$SELINUXFS"
+          fi
+
           # 主补丁应用后还原临时上下文，避免无关源码差异保留到最终产物
           if [[ "${{ inputs.android_version }}" == "android12" && "${{ inputs.kernel_version }}" == "5.10" ]]; then
             if [[ "$CURRENT_SUB" -le 43 ]]; then
