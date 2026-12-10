@@ -70,14 +70,14 @@ jobs:
             git clone https://github.com/KernelSU-Next/KernelSU-Next.git KernelSU
           elif [ "${{ inputs.kernelsu_variant }}" == "SukiSU" ]; then
             echo "This is the SukiSU variant"
-            git clone https://github.com/SukiSU-Ultra/SukiSU-Ultra.git KernelSU
+            git clone https://github.com/SukiSU-Nova/SukiSU-Nova.git KernelSU
           elif [ "${{ inputs.kernelsu_variant }}" == "SukiSU(40726)" ]; then
             echo "This is the SukiSU(40726) variant"
-            git clone https://github.com/SukiSU-Ultra/SukiSU-Ultra.git KernelSU
+            git clone https://github.com/SukiSU-Nova/SukiSU-Nova.git KernelSU
             git -C KernelSU checkout 5da529942987b834c2b02a4819eaa298a8383bf4
           elif [ "${{ inputs.kernelsu_variant }}" == "SukiSU(40548)" ]; then
             echo "This is the SukiSU(40548) variant"
-            git clone https://github.com/SukiSU-Ultra/SukiSU-Ultra.git KernelSU
+            git clone https://github.com/SukiSU-Nova/SukiSU-Nova.git KernelSU
             git -C KernelSU checkout 3170a48c508f6330ea636c51835a84573fe56ef5
           elif [ "${{ inputs.kernelsu_variant }}" == "ReSukiSU" ]; then
             echo "This is the ReSukiSU variant"
@@ -128,7 +128,6 @@ jobs:
 
       - name: 添加 KernelSU
         id: add_KSU
-        continue-on-error: true
         run: |
           case "${{ inputs.kernelsu_variant }}" in
             "SukiSU(40726)") LEGACY_RELEASE_TAG="v2.1.0-r2"; LEGACY_DIR="SukiSU_40726" ;;
@@ -156,7 +155,7 @@ jobs:
             BRANCH="dev"
           elif [ "${{ inputs.kernelsu_variant }}" == "SukiSU" ]; then
             echo "SukiSU..."
-            REPO="SukiSU-Ultra/SukiSU-Ultra"
+            REPO="SukiSU-Nova/SukiSU-Nova"
             KSUM="manager"
           elif [ "${{ inputs.kernelsu_variant }}" == "ReSukiSU" ]; then
             echo "ReSukiSU..."
@@ -216,6 +215,18 @@ jobs:
           BEST_VERSION=0
           BEST_BUILD_ID=""
           BEST_BRANCH=""
+          # 仓库改名时自动跟随到新名字（改名不改 id，301 后取 full_name）
+          REPO_REAL=$(curl -sL -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+            "https://api.github.com/repos/$REPO" | jq -r '.full_name // empty')
+          if [ -n "$REPO_REAL" ] && [ "$REPO_REAL" != "null" ]; then
+            if [ "$REPO_REAL" != "$REPO" ]; then
+              echo "仓库已改名: $REPO -> $REPO_REAL"
+            fi
+            REPO="$REPO_REAL"
+          else
+            echo "警告: 无法解析 $REPO 的当前名称，按原值继续"
+          fi
+          FILENAME=$([[ "${{ inputs.kernelsu_variant }}" == "Next" ]] && echo "build-manager-ci.yml" || echo "build-manager.yml")
           RUNS_URL="https://api.github.com/repos/$REPO/actions/workflows/$FILENAME/runs?status=success&per_page=30"
           if [ "${{ inputs.kernelsu_variant }}" == "Next" ]; then
             RUNS_URL="https://api.github.com/repos/$REPO/actions/workflows/$FILENAME/runs?branch=$BRANCH&status=success&per_page=30"
@@ -225,7 +236,7 @@ jobs:
           for PAGE in $(seq 1 10); do
             echo "--------------------------------------------------"
             echo "正在检查第 ${PAGE} 页历史构建..."
-            RUNS=$(curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" "$RUNS_URL&page=$PAGE")
+            RUNS=$(curl -sL -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" "$RUNS_URL&page=$PAGE")
             RUN_COUNT=$(printf '%s' "$RUNS" | jq '.workflow_runs | length')
             if [ "$RUN_COUNT" -eq 0 ]; then
               break
@@ -246,7 +257,7 @@ jobs:
                 continue
               fi
 
-              ARTIFACTS=$(curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+              ARTIFACTS=$(curl -sL -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
                 "https://api.github.com/repos/$REPO/actions/runs/$BUILD_ID/artifacts")
               CANDIDATE_LIST=$(get_manager_artifacts "$ARTIFACTS")
               if [ -z "$CANDIDATE_LIST" ]; then
@@ -314,11 +325,11 @@ jobs:
             exit 0
           fi
 
-          BUILD_ID=$(curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+          BUILD_ID=$(curl -sL -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
           "https://api.github.com/repos/sidex15/susfs4ksu-module/actions/workflows/build.yml/runs?status=success" |
           jq -r '.workflow_runs[0].id')
 
-          ARTIFACTS=$(curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+          ARTIFACTS=$(curl -sL -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
           "https://api.github.com/repos/sidex15/susfs4ksu-module/actions/runs/$BUILD_ID/artifacts")
 
           DOWNLOAD_URL=$(echo "$ARTIFACTS" | jq -r '.artifacts[0].archive_download_url')
