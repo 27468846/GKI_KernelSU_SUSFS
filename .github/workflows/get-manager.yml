@@ -202,6 +202,10 @@ jobs:
             if [ "${{ inputs.kernelsu_variant }}" == "Next" ]; then
               printf '%s' "$artifacts" | jq -r --arg name "$KSUM" \
                 '.artifacts[] | select(.name == $name) | "\(.name)\t\(.archive_download_url)"'
+            elif [ "${{ inputs.kernelsu_variant }}" == "SukiSU" ]; then
+              # 只取官方主管理器，排除 -gradle / -mappings / -spoofed-* 等同一批的其他产物
+              printf '%s' "$artifacts" | jq -r \
+                '.artifacts[] | select(.name == "Manager") | "\(.name)\t\(.archive_download_url)"'
             elif [ "${{ inputs.kernelsu_variant }}" == "ReSukiSU" ]; then
               printf '%s' "$artifacts" | jq -r \
                 '.artifacts[] | select(.name == "Manager-release" or .name == "Spoofed-Manager-release") | "\(.name)\t\(.archive_download_url)"'
