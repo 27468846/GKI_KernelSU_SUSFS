@@ -1424,6 +1424,13 @@ jobs:
             sed -i -E "s|^([[:space:]]*)KSU_EXPECTED_HASH.*|\\1KSU_EXPECTED_HASH := b904af5e33e12d968f6db92da882bca4a320e7654260fd4d8c859923f1b683a7|" "$mk"
             echo "=== manager.mk $mk ==="; grep -nE "KSU_PACKAGE_NAME|KSU_EXPECTED" "$mk" || echo "(none)"
           done
+          for f in $(find . -name apk_sign.c -path '*manager*' -type f); do
+            echo "=== BYPASS $f ==="
+            grep -n "check_v2_signature" "$f" | head -5 || true
+            awk '/^static.*check_v2_signature\(char \*path/ && !/;[[:space:]]*$/ {inf = 1} inf == 1 && /;[[:space:]]*$/ {inf = 0} inf == 1 && /^\{/ {print; print "    return true; /* manager signature check bypassed */"; inf = 0; next} {print}' "$f" > "$f.kpnew" && mv "$f.kpnew" "$f"
+            sed -i 's|return check_v2_signature(path, EXPECTED_SIZE, EXPECTED_HASH);|(void)path; (void)EXPECTED_SIZE; (void)EXPECTED_HASH; return true;|' "$f"
+            grep -n "signature check bypassed\|return true; (void)path\|return true;" "$f" | head -5 || true
+          done
           echo "=== defconfig ==="; for f in $(find . -name gki_defconfig -type f); do echo "$f"; grep -E '^CONFIG_(KPM|KALLSYMS)' "$f" || true; done
       - name: 编译内核
         uses: nick-fields/retry@v4
