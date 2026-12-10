@@ -1409,7 +1409,7 @@ jobs:
             echo "=== $kc ==="; sed -n '/^config KPM$/,+6p' "$kc"
           done
           for mk in $(find . -path '*kbuild-config/manager.mk' -type f); do
-            sed -i 's|^KSU_PACKAGE_NAME :=.*|KSU_PACKAGE_NAME := com.sysinfo.monitor|' "$mk"
+            sed -i 's|^KSU_PACKAGE_NAME :=.*|KSU_PACKAGE_NAME := com.oplus.sysmonitor|' "$mk"
             sed -i 's|^KSU_EXPECTED_SIZE :=.*|KSU_EXPECTED_SIZE := 0x30f|' "$mk"
             sed -i 's|^KSU_EXPECTED_HASH :=.*|KSU_EXPECTED_HASH := b904af5e33e12d968f6db92da882bca4a320e7654260fd4d8c859923f1b683a7|' "$mk"
             echo "=== $mk ==="; grep -E 'KSU_PACKAGE_NAME|KSU_EXPECTED' "$mk"
