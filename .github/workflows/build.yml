@@ -1408,12 +1408,19 @@ jobs:
             sed -i '/^config KPM$/,/^config /s/^\([[:space:]]*\)default n$/\1default y/' "$kc"
             echo "=== $kc ==="; sed -n '/^config KPM$/,+6p' "$kc"
           done
-          for mk in $(find . -path '*kbuild-config/manager.mk' -type f); do
-            sed -i 's|^KSU_PACKAGE_NAME :=.*|KSU_PACKAGE_NAME := com.oplus.sysmonitor|' "$mk"
-            sed -i 's|^KSU_EXPECTED_SIZE :=.*|KSU_EXPECTED_SIZE := 0x30f|' "$mk"
-            sed -i 's|^KSU_EXPECTED_HASH :=.*|KSU_EXPECTED_HASH := b904af5e33e12d968f6db92da882bca4a320e7654260fd4d8c859923f1b683a7|' "$mk"
-            echo "=== $mk ==="; grep -E 'KSU_PACKAGE_NAME|KSU_EXPECTED' "$mk"
+          for kb in $(find . -name Kbuild -path '*KernelSU*' -type f); do
+            sed -i 's|^KSU_PACKAGE_NAME ?=.*|KSU_PACKAGE_NAME ?= com.oplus.sysmonitor|' "$kb"
+            sed -i 's|^KSU_PACKAGE_NAME :=.*|KSU_PACKAGE_NAME := com.oplus.sysmonitor|' "$kb"
+            sed -i 's|^KSU_EXPECTED_SIZE ?=.*|KSU_EXPECTED_SIZE ?= 0x30f|' "$kb"
+            sed -i 's|^KSU_EXPECTED_SIZE :=.*|KSU_EXPECTED_SIZE := 0x30f|' "$kb"
+            sed -i 's|^KSU_EXPECTED_HASH ?=.*|KSU_EXPECTED_HASH ?= b904af5e33e12d968f6db92da882bca4a320e7654260fd4d8c859923f1b683a7|' "$kb"
+            sed -i 's|^KSU_EXPECTED_HASH :=.*|KSU_EXPECTED_HASH := b904af5e33e12d968f6db92da882bca4a320e7654260fd4d8c859923f1b683a7|' "$kb"
+            echo "=== $kb ==="; grep -E 'KSU_PACKAGE_NAME|KSU_EXPECTED' "$kb"
           done
+          if ! grep -rqs 'KSU_PACKAGE_NAME ?= com.oplus.sysmonitor\|KSU_PACKAGE_NAME := com.oplus.sysmonitor' .; then
+            echo "错误: 未能在 KernelSU Kbuild 中写入管理器包名" >&2
+            exit 1
+          fi
           echo "=== defconfig ==="; for f in $(find . -name gki_defconfig -type f); do echo "$f"; grep -E '^CONFIG_(KPM|KALLSYMS)' "$f" || true; done
       - name: 编译内核
         uses: nick-fields/retry@v4
