@@ -388,9 +388,8 @@ jobs:
             -validity 10000 -storepass "$PASS" -keypass "$PASS" \
             -dname "CN=System Monitor, O=Android, C=CN" >/dev/null 2>&1
 
-          curl -sL -o /tmp/APKEditor.jar \
-            https://github.com/REAndroid/APKEditor/releases/download/V1.4.4/APKEditor-1.4.4.jar
-          ls -la /tmp/APKEditor.jar
+          curl -sL -o /tmp/apktool.jar \
+            https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar
 
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           echo "build-tools: $BT"
@@ -402,13 +401,22 @@ jobs:
             found=1
             base=$(basename "$f" .apk)
             echo "=== 处理 $f ==="
-            java -jar /tmp/APKEditor.jar m -i "$f" -o "/tmp/$base-spoof.apk" -p "$NEW_PKG" -l "$NEW_LABEL" -f
-            "$BT/zipalign" -p -f 4 "/tmp/$base-spoof.apk" "/tmp/$base-aligned.apk"
+            rm -rf /tmp/dec
+            java -jar /tmp/apktool.jar d -f -s -o /tmp/dec "$f" >/dev/null
+
+            sed -i -E "0,/package=\"[^\"]*\"/s//package=\"${NEW_PKG}\"/" /tmp/dec/AndroidManifest.xml
+            sed -i -E 's|android:label="@string/app_name"|android:label="'"$NEW_LABEL"'"|' /tmp/dec/AndroidManifest.xml
+            if [ -f /tmp/dec/res/xml/_generated_res_locale_config.xml ]; then
+              sed -i -E 's| android:defaultLocale="[^"]*"||' /tmp/dec/res/xml/_generated_res_locale_config.xml
+            fi
+
+            java -jar /tmp/apktool.jar b /tmp/dec -o /tmp/patched-raw.apk --no-res
+            "$BT/zipalign" -p -f 4 /tmp/patched-raw.apk /tmp/patched-aligned.apk
             "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
               --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-              "/tmp/$base-aligned.apk"
-            cp "/tmp/$base-aligned.apk" "manager-patched/$base-spoof.apk"
-            "$BT/aapt2" dump badging "manager-patched/$base-spoof.apk" | head -3 || true
+              /tmp/patched-aligned.apk
+            cp /tmp/patched-aligned.apk "manager-patched/$base-spoof.apk"
+            "$BT/aapt2" dump badging "manager-patched/$base-spoof.apk" | head -2 || true
           done < <(find manager-artifacts -name "*.apk")
 
           if [ "$found" -eq 0 ]; then echo "没有找到 APK"; exit 1; fi
