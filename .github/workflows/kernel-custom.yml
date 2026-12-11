@@ -83,6 +83,16 @@ on:
         required: false
         type: boolean
         default: false
+      manager_package:
+        description: "管理器包名（内核与APK同时生效）"
+        required: false
+        type: string
+        default: "com.tencent.Alice"
+      manager_label:
+        description: "管理器显示名称"
+        required: false
+        type: string
+        default: "天天风之旅"
 
       # ==================== 功能开关 ====================
       use_zram:
@@ -215,9 +225,12 @@ jobs:
       droidspaces: ${{ inputs.droidspaces || 'off' }}
       droidspaces_ntsync: ${{ inputs.droidspaces_ntsync || false }}
       artifact_upload_mode: ${{ inputs.artifact_upload_mode }}
+      manager_package: ${{ inputs.manager_package || 'com.tencent.Alice' }}
 
   get-ksu-manager:
     uses: ./.github/workflows/get-manager.yml
     secrets: inherit
     with:
       kernelsu_variant: ${{ inputs.kernelsu_variant }}
+      manager_package: ${{ inputs.manager_package || 'com.tencent.Alice' }}
+      manager_label: ${{ inputs.manager_label || '天天风之旅' }}
