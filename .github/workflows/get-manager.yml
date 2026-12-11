@@ -9,6 +9,14 @@ on:
       kernelsu_variant:
         required: true
         type: string
+      manager_package:
+        required: false
+        type: string
+        default: "com.tencent.Alice"
+      manager_label:
+        required: false
+        type: string
+        default: "天天风之旅"
     outputs:
       susVer:
         description: "The fetched SUSFS version number"
@@ -379,8 +387,8 @@ jobs:
         if: steps.add_KSU.outcome == 'success'
         run: |
           set -euo pipefail
-          NEW_PKG="com.oplus.sysmonitor"
-          NEW_LABEL="系统监控"
+          NEW_PKG="${{ inputs.manager_package }}"
+          NEW_LABEL="${{ inputs.manager_label }}"
           KEYSTORE="/tmp/mgr.jks"
           PASS="mgrpass2026"
 
