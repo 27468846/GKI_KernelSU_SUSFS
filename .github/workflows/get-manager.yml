@@ -374,13 +374,53 @@ jobs:
         if: steps.add_KSU.outcome == 'failure'
         run: echo "下载CI构建的KSU失败!"
 
+      - name: 管理器换包名与改名
+        id: spoof_manager
+        if: steps.add_KSU.outcome == 'success'
+        run: |
+          set -euo pipefail
+          NEW_PKG="com.oplus.sysmonitor"
+          NEW_LABEL="系统监控"
+          KEYSTORE="/tmp/mgr.jks"
+          PASS="mgrpass2026"
+
+          keytool -genkeypair -keystore "$KEYSTORE" -alias mgr -keyalg RSA -keysize 2048 \
+            -validity 10000 -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=System Monitor, O=Android, C=CN" >/dev/null 2>&1
+
+          curl -sL -o /tmp/APKEditor.jar \
+            https://github.com/REAndroid/APKEditor/releases/download/V1.4.4/APKEditor-1.4.4.jar
+          ls -la /tmp/APKEditor.jar
+
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+
+          mkdir -p manager-patched
+          found=0
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            found=1
+            base=$(basename "$f" .apk)
+            echo "=== 处理 $f ==="
+            java -jar /tmp/APKEditor.jar m -i "$f" -o "/tmp/$base-spoof.apk" -p "$NEW_PKG" -l "$NEW_LABEL" -f
+            "$BT/zipalign" -p -f 4 "/tmp/$base-spoof.apk" "/tmp/$base-aligned.apk"
+            "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
+              --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+              "/tmp/$base-aligned.apk"
+            cp "/tmp/$base-aligned.apk" "manager-patched/$base-spoof.apk"
+            "$BT/aapt2" dump badging "manager-patched/$base-spoof.apk" | head -3 || true
+          done < <(find manager-artifacts -name "*.apk")
+
+          if [ "$found" -eq 0 ]; then echo "没有找到 APK"; exit 1; fi
+          ls -la manager-patched
+
       - name: 上传APK
         if: steps.add_KSU.outcome == 'success'
         uses: actions/upload-artifact@v6
         with:
           name: ${{ inputs.kernelsu_variant }}-Manager(${{ env.KSU_VERSION }})
           path: |
-            manager-artifacts/**/*.apk
+            manager-patched/**/*.apk
 
       - name: 上传SUSFS模块
         if: steps.add_SUSFS.outcome == 'success'
