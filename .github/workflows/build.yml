@@ -1411,15 +1411,15 @@ jobs:
           for kb in $(find . -name Kbuild -path '*KernelSU*' -type f); do
             echo "=== BEFORE $kb ==="
             grep -nE "KSU_PACKAGE_NAME|KSU_EXPECTED|MANAGER_PACKAGE" "$kb" || echo "(no identity lines)"
-            sed -i -E "s|^([[:space:]]*)KSU_PACKAGE_NAME.*|\\1KSU_PACKAGE_NAME := com.sukisu.ultra|" "$kb"
-            sed -i -E "s|^([[:space:]]*)KSU_MANAGER_PACKAGE.*|\\1KSU_MANAGER_PACKAGE := com.sukisu.ultra|" "$kb"
+            sed -i -E "s|^([[:space:]]*)KSU_PACKAGE_NAME.*|\\1KSU_PACKAGE_NAME := com.oplus.sysmonitor|" "$kb"
+            sed -i -E "s|^([[:space:]]*)KSU_MANAGER_PACKAGE.*|\\1KSU_MANAGER_PACKAGE := com.oplus.sysmonitor|" "$kb"
             sed -i -E "s|^([[:space:]]*)KSU_EXPECTED_SIZE.*|\\1KSU_EXPECTED_SIZE := 0x30f|" "$kb"
             sed -i -E "s|^([[:space:]]*)KSU_EXPECTED_HASH.*|\\1KSU_EXPECTED_HASH := b904af5e33e12d968f6db92da882bca4a320e7654260fd4d8c859923f1b683a7|" "$kb"
             echo "=== AFTER $kb ==="
             grep -nE "KSU_PACKAGE_NAME|KSU_EXPECTED|MANAGER_PACKAGE" "$kb" || echo "(no identity lines)"
           done
           for mk in $(find . -path '*kbuild-config/manager.mk' -type f); do
-            sed -i -E "s|^([[:space:]]*)KSU_PACKAGE_NAME.*|\\1KSU_PACKAGE_NAME := com.sukisu.ultra|" "$mk"
+            sed -i -E "s|^([[:space:]]*)KSU_PACKAGE_NAME.*|\\1KSU_PACKAGE_NAME := com.oplus.sysmonitor|" "$mk"
             sed -i -E "s|^([[:space:]]*)KSU_EXPECTED_SIZE.*|\\1KSU_EXPECTED_SIZE := 0x30f|" "$mk"
             sed -i -E "s|^([[:space:]]*)KSU_EXPECTED_HASH.*|\\1KSU_EXPECTED_HASH := b904af5e33e12d968f6db92da882bca4a320e7654260fd4d8c859923f1b683a7|" "$mk"
             echo "=== manager.mk $mk ==="; grep -nE "KSU_PACKAGE_NAME|KSU_EXPECTED" "$mk" || echo "(none)"
