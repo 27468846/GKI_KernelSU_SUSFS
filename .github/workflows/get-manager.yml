@@ -250,6 +250,11 @@ jobs:
               BUILD_ID=$(printf '%s' "$RUNS" | jq -r ".workflow_runs[$INDEX].id")
               HEAD_SHA=$(printf '%s' "$RUNS" | jq -r ".workflow_runs[$INDEX].head_sha")
               HEAD_BRANCH=$(printf '%s' "$RUNS" | jq -r ".workflow_runs[$INDEX].head_branch")
+              # 排除 PR 构建：包名会变成 com.sukisu.ultra.pr / 应用名 SukiSU PR
+              if [ "${{ inputs.kernelsu_variant }}" == "SukiSU" ] && [ "$HEAD_BRANCH" != "main" ]; then
+                echo "跳过构建 $BUILD_ID ($HEAD_BRANCH): 非 main 分支，可能是 PR 构建"
+                continue
+              fi
 
               RUN_KSU_VERSION=$(calculate_run_ksu_version "$HEAD_SHA" || true)
               if ! [[ "$RUN_KSU_VERSION" =~ ^[0-9]+$ ]]; then
