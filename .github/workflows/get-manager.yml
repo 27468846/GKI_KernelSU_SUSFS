@@ -418,6 +418,10 @@ jobs:
               sed -i -E 's| android:defaultLocale="[^"]*"||' /tmp/dec/res/xml/_generated_res_locale_config.xml
             fi
 
+            # 摘掉 ksu:// 等 root 管理器深链，避免被 Intent Resolver 反查到
+            perl -0777 -pi -e 's{<intent-filter\b[^>]*>.*?</intent-filter>}{$x=$&; $x=~m{android:scheme="(?:ksu|kernelsu|apatch|magisk|susfs)"} ? "" : $x}gse' /tmp/dec/AndroidManifest.xml
+            echo "ksu 深链残留: $(grep -o 'android:scheme="ksu"' /tmp/dec/AndroidManifest.xml | wc -l)"
+
             java -jar /tmp/apktool.jar b /tmp/dec -o /tmp/patched-raw.apk --no-res
             "$BT/zipalign" -p -f 4 /tmp/patched-raw.apk /tmp/patched-aligned.apk
             "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
