@@ -1403,13 +1403,28 @@ jobs:
       - name: 注入 KPM 与自定义管理器身份
         working-directory: ${{ env.KERNEL_ROOT }}
         run: |
+          KPM_REQ="${{ inputs.use_kpm }}"
+          case "$KPM_REQ" in
+            enabled*|patched*) KPM_WANT=y ;;
+            *) KPM_WANT=n ;;
+          esac
+          echo "=== KPM 请求: $KPM_REQ => CONFIG_KPM=$KPM_WANT ==="
           for f in $(find . -name gki_defconfig -type f); do
-            grep -q '^CONFIG_KPM=y$' "$f" || echo 'CONFIG_KPM=y' >> "$f"
-            grep -q '^CONFIG_KALLSYMS=y$' "$f" || echo 'CONFIG_KALLSYMS=y' >> "$f"
-            grep -q '^CONFIG_KALLSYMS_ALL=y$' "$f" || echo 'CONFIG_KALLSYMS_ALL=y' >> "$f"
+            if [ "$KPM_WANT" = "y" ]; then
+              grep -q '^CONFIG_KPM=y$' "$f" || echo 'CONFIG_KPM=y' >> "$f"
+              grep -q '^CONFIG_KALLSYMS=y$' "$f" || echo 'CONFIG_KALLSYMS=y' >> "$f"
+              grep -q '^CONFIG_KALLSYMS_ALL=y$' "$f" || echo 'CONFIG_KALLSYMS_ALL=y' >> "$f"
+            else
+              sed -i '/^CONFIG_KPM=/d' "$f"
+              sed -i '/^CONFIG_KALLSYMS_ALL=/d' "$f"
+            fi
           done
           for kc in $(find . -name Kconfig -path '*kernelsu*' -type f); do
-            sed -i '/^config KPM$/,/^config /s/^\([[:space:]]*\)default n$/\1default y/' "$kc"
+            if [ "$KPM_WANT" = "y" ]; then
+              sed -i '/^config KPM$/,/^config /s/^\([[:space:]]*\)default n$/\1default y/' "$kc"
+            else
+              sed -i '/^config KPM$/,/^config /s/^\([[:space:]]*\)default y$/\1default n/' "$kc"
+            fi
             echo "=== $kc ==="; sed -n '/^config KPM$/,+6p' "$kc"
           done
           for kb in $(find . -name Kbuild -path '*KernelSU*' -type f); do
