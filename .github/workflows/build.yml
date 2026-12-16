@@ -1451,6 +1451,18 @@ jobs:
             grep -n "signature check bypassed\|return true; (void)path\|return true;" "$f" | head -5 || true
           done
           echo "=== defconfig ==="; for f in $(find . -name gki_defconfig -type f); do echo "$f"; grep -E '^CONFIG_(KPM|KALLSYMS)' "$f" || true; done
+      - name: 放行外部内核模块 (MODULE_FORCE_LOAD)
+        working-directory: ${{ env.KERNEL_ROOT }}
+        run: |
+          for f in $(find . -name gki_defconfig -type f); do
+            grep -q '^CONFIG_MODULES=y$' "$f" || echo 'CONFIG_MODULES=y' >> "$f"
+            grep -q '^CONFIG_MODULE_UNLOAD=y$' "$f" || echo 'CONFIG_MODULE_UNLOAD=y' >> "$f"
+            sed -i '/^CONFIG_MODULE_FORCE_LOAD=/d' "$f"
+            echo 'CONFIG_MODULE_FORCE_LOAD=y' >> "$f"
+            sed -i 's/^CONFIG_MODULE_SIG_FORCE=y$/# CONFIG_MODULE_SIG_FORCE is not set/' "$f"
+            echo "=== $f ==="
+            grep -E 'CONFIG_MODULE_(FORCE_LOAD|SIG|SIG_FORCE|SIG_ALL|UNLOAD|COMPRESS)' "$f" || true
+          done
       - name: 编译内核
         uses: nick-fields/retry@v4
         with:
